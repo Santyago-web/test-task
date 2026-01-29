@@ -1,0 +1,35 @@
+services:
+  backend:
+    build: 
+      context: ./backend
+      args:
+        - PYTHON_VERSION=${PYTHON_VERSION}
+    container_name: em_backend
+    restart: unless-stopped
+    environment:
+      - APP_PORT=${APP_PORT}
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/')"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - em_network
+
+  nginx:
+    image: nginx:${NGINX_VERSION}
+    container_name: em_nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - em_network
+
+networks:
+  em_network:
+    driver: bridge
